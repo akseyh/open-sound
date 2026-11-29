@@ -49,6 +49,27 @@ brew upgrade --cask opensound
 
 Uygulama ad-hoc imzalıdır. İlk açılışta macOS "bilinmeyen geliştirici" uyarısı verebilir; `Control` + tıklayıp **Aç** seçeneğiyle geçebilirsin. Developer ID + notarization eklendiğinde bu adım kalkar.
 
+## Yayıncılar için: imzalama ve notarization
+
+Ücretli Apple Developer Program üyeliği ve **Developer ID Application** sertifikası gerekir.
+
+1. Sertifikayı Apple Developer hesabından oluşturup Keychain'e yükle.
+2. [appleid.apple.com](https://appleid.apple.com) → *Sign-In and Security* → *App-Specific Passwords* ile bir uygulama şifresi üret.
+3. notarytool kimlik bilgilerini kaydet:
+
+   ```bash
+   xcrun notarytool store-credentials "OpenSound" \
+     --apple-id "APPLE_ID" --team-id "TEAM_ID" --password "APP_SPECIFIC_PASSWORD"
+   ```
+
+4. Uygulamayı ve DMG'yi imzala, notarize et, ticket'ı staple et:
+
+   ```bash
+   SIGN_IDENTITY="Developer ID Application: Ad Soyad (TEAMID)" ./scripts/notarize.sh 0.1.0
+   ```
+
+Betik hardened runtime ile imzalar, uygulamayı ayrı ayrı notarize edip ticket'ı içine gömer, ardından DMG'yi imzalayıp notarize eder ve `spctl` ile doğrular. Notarized DMG yayınlandığında kurulum notlarındaki "Control + tıkla" adımı kaldırılır.
+
 ## Derleme
 
 ```bash

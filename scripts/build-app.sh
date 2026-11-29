@@ -19,7 +19,8 @@ fi
 
 IDENTITY="${SIGN_IDENTITY:-}"
 if [ -n "$IDENTITY" ]; then
-  codesign --force --deep --options runtime --timestamp --sign "$IDENTITY" "$APP"
+  codesign --force --deep --options runtime --timestamp --sign "$IDENTITY" \
+    --entitlements "$ROOT/Resources/OpenSound.entitlements" "$APP"
 else
   codesign --force --deep --sign - "$APP"
 fi

@@ -6,7 +6,9 @@ cd "$ROOT"
 
 VERSION="${1:-$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)}"
 
-./scripts/build-app.sh
+if [ "${SKIP_BUILD:-0}" != "1" ]; then
+  ./scripts/build-app.sh
+fi
 
 DMG="$ROOT/dist/OpenSound-$VERSION.dmg"
 STAGE="$ROOT/.build/dmg-stage"
