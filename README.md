@@ -24,7 +24,11 @@ Ses tuşlarını yönetmek için **Accessibility (Erişilebilirlik)** izni gerek
 
 ## Dağıtım durumu
 
-Şu an indirilebilir bir DMG veya Homebrew paketi yayınlanmıyor. Apple Developer Program üyeliği olmadığı için **Developer ID + notarization** yapılamıyor; ad-hoc imzalı paketler macOS Gatekeeper uyarısı üretiyor. Bu yüzden tek desteklenen kurulum yöntemi kaynaktan derlemektir.
+Şu an resmi imzalı paket yayınlanmıyor. Apple Developer Program üyeliği olmadığı için **Developer ID + notarization** yapılamıyor; ad-hoc imzalı paketler macOS Gatekeeper uyarısı üretiyor. Önerilen kurulum yöntemi kaynaktan derlemektir.
+
+Geçici olarak ad-hoc imzalı DMG de indirilebilir (ilk açılışta `Control` + tıklayıp **Aç** gerekir):
+
+**[OpenSound-0.1.0.dmg indir](https://github.com/akseyh/open-sound/releases/download/v0.1.0/OpenSound-0.1.0.dmg)** · SHA-256: `6b9bb61ad9ac71622bab4aeea5c790327ee3c3aefdc549f63819db11397ecc6c`
 
 Açılış sayfası: [akseyh.github.io/open-sound](https://akseyh.github.io/open-sound/)
 
