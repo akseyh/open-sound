@@ -22,6 +22,21 @@ macOS 14.2+, Xcode komut satırı araçları. Yazılım ses kontrolü (process t
 
 Ses tuşlarını yönetmek için **Accessibility (Erişilebilirlik)** izni gerekir. İlk açılışta dişli ikonundan verilebilir. Sistem sesini yazılım kazancı için yakalamak macOS'in sistem sesi erişim iznini kullanır. Ad-hoc imzalı geliştirme sürümlerinde her yeniden derlemede izin yeniden verilmelidir.
 
+## Homebrew ile kurulum
+
+```bash
+brew tap akseyh/tap
+brew install --cask opensound
+```
+
+Güncelleme:
+
+```bash
+brew upgrade --cask opensound
+```
+
+Uygulama ad-hoc imzalıdır. İlk açılışta macOS "bilinmeyen geliştirici" uyarısı verebilir; `Control` + tıklayıp **Aç** seçeneğiyle geçebilirsin. Developer ID + notarization eklendiğinde bu adım kalkar.
+
 ## Derleme
 
 ```bash
