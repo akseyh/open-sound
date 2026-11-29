@@ -2,7 +2,7 @@
 
 macOS menü çubuğundan ses cihazı seçimi ve cihaz bazlı ses seviyesi. SoundSource'a basit alternatif, EQ ve efekt yok.
 
-Tanıtım sayfası: [`docs/index.html`](docs/index.html) — GitHub Pages için `/docs` klasörü.
+Tanıtım sayfası: **[https://akseyh.github.io/open-sound/](https://akseyh.github.io/open-sound/)**
 
 ## Özellikler
 
@@ -32,7 +32,7 @@ En son sürümü DMG olarak indirip `OpenSound.app` uygulamasını Uygulamalar k
 - SHA-256: `afb86942205b7ff27dc94684e5b156710f705a718f12ba8e32f48849de56d1cd`
 - Ad-hoc imzalıdır; ilk açılışta `Control` + tıklayıp **Aç** gerekebilir.
 
-Açılış sayfası: [docs/index.html](docs/index.html)
+Açılış sayfası: [akseyh.github.io/open-sound](https://akseyh.github.io/open-sound/)
 
 ## Homebrew ile kurulum
 
