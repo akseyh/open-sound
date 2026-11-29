@@ -40,7 +40,8 @@ Uygulama ad-hoc imzalıdır. İlk açılışta macOS "bilinmeyen geliştirici" u
 ## Derleme
 
 ```bash
-cd ~/Developer/OpenSound
+git clone https://github.com/akseyh/open-sound.git
+cd open-sound
 swift build
 ./scripts/build-app.sh
 open dist/OpenSound.app

@@ -123,7 +123,7 @@ final class AudioManager: ObservableObject {
 
         for id in ids {
             guard let uid = CoreAudioShim.string(id, selector: kAudioDevicePropertyDeviceUID) else { continue }
-            guard uid != "com.semsyilmaz.opensound.tap" else { continue }
+            guard uid != "io.github.akseyh.opensound.tap" else { continue }
             let name = CoreAudioShim.string(id, selector: kAudioObjectPropertyName) ?? uid
             let transport: UInt32 = CoreAudioShim.number(id, selector: kAudioDevicePropertyTransportType) ?? 0
 

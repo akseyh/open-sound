@@ -63,7 +63,7 @@ final class SoftwareVolumeEngine {
         }
         description.muteBehavior = .muted
         if #available(macOS 26.0, *) {
-            description.bundleIDs = [Bundle.main.bundleIdentifier ?? "com.semsyilmaz.opensound"]
+            description.bundleIDs = [Bundle.main.bundleIdentifier ?? "io.github.akseyh.opensound"]
         }
 
         let tapStatus = AudioHardwareCreateProcessTap(description, &tapID)
@@ -75,7 +75,7 @@ final class SoftwareVolumeEngine {
 
         let aggregate: [String: Any] = [
             kAudioAggregateDeviceNameKey as String: "OpenSound",
-            kAudioAggregateDeviceUIDKey as String: "com.semsyilmaz.opensound.tap",
+            kAudioAggregateDeviceUIDKey as String: "io.github.akseyh.opensound.tap",
             kAudioAggregateDeviceIsPrivateKey as String: true,
             kAudioAggregateDeviceIsStackedKey as String: false,
             kAudioAggregateDeviceMainSubDeviceKey as String: outputUID,

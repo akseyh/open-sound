@@ -7,7 +7,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>OpenSound</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.semsyilmaz.opensound</string>
+	<string>io.github.akseyh.opensound</string>
 	<key>CFBundleExecutable</key>
 	<string>OpenSound</string>
 	<key>CFBundleIconFile</key>
