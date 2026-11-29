@@ -22,6 +22,18 @@ macOS 14.2+, Xcode komut satırı araçları. Yazılım ses kontrolü (process t
 
 Ses tuşlarını yönetmek için **Accessibility (Erişilebilirlik)** izni gerekir. İlk açılışta dişli ikonundan verilebilir. Sistem sesini yazılım kazancı için yakalamak macOS'in sistem sesi erişim iznini kullanır. Ad-hoc imzalı geliştirme sürümlerinde her yeniden derlemede izin yeniden verilmelidir.
 
+## Direkt indirme
+
+En son sürümü DMG olarak indirip `OpenSound.app` uygulamasını Uygulamalar klasörüne sürükle:
+
+**[OpenSound-0.1.0.dmg indir](https://github.com/akseyh/open-sound/releases/download/v0.1.0/OpenSound-0.1.0.dmg)**
+
+- macOS 14.2+ · Sürüm 0.1.0
+- SHA-256: `8ca7cb81cb63b8f335afd887780520bf660d1e5dc583b2acaceb4d09a9f27e1f`
+- Ad-hoc imzalıdır; ilk açılışta `Control` + tıklayıp **Aç** gerekebilir.
+
+Açılış sayfası: [docs/index.html](docs/index.html)
+
 ## Homebrew ile kurulum
 
 ```bash
