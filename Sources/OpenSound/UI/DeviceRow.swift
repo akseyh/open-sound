@@ -27,7 +27,7 @@ struct DeviceRow: View {
                     }
                 }
 
-                if device.hasVolume(for: direction) {
+                if audio.canControlVolume(for: device, direction: direction) {
                     HStack(spacing: 6) {
                         Slider(value: Binding(
                             get: { currentVolume },

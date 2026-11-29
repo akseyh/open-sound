@@ -1,6 +1,7 @@
 import Foundation
 import CoreAudio
 import Combine
+import AppKit
 
 final class AudioManager: ObservableObject {
     static let shared = AudioManager()
@@ -9,6 +10,8 @@ final class AudioManager: ObservableObject {
     @Published private(set) var defaultOutputID: AudioObjectID = 0
     @Published private(set) var defaultInputID: AudioObjectID = 0
     @Published private(set) var lastError: String?
+    @Published private(set) var usingSoftwareVolume = false
+    @Published private(set) var softwareGain: Float = 1.0
 
     private var volumes: [String: Float] = [:]
     private var kindOverrides: [String: String] = [:]
@@ -18,8 +21,13 @@ final class AudioManager: ObservableObject {
     private var debounce: DispatchWorkItem?
     private var pendingPolicy = false
 
+    private let softwareEngine = SoftwareVolumeEngine.shared
+    private var keyMonitor: VolumeKeyMonitor?
+    private var lastSoftwareOutputID: AudioObjectID = 0
+
     private static let volumesKey = "opensound.volumes.v1"
     private static let kindsKey = "opensound.kinds.v1"
+    private static let softwareGainKey = "opensound.software.gain.v1"
 
     var outputDevices: [AudioDevice] { devices.filter(\.isOutput) }
     var inputDevices: [AudioDevice] { devices.filter(\.isInput) }
@@ -27,15 +35,50 @@ final class AudioManager: ObservableObject {
     private init() {
         volumes = Self.loadVolumes()
         kindOverrides = Self.loadKinds()
+        softwareGain = UserDefaults.standard.object(forKey: Self.softwareGainKey) as? Float ?? 1.0
+        softwareEngine.setGain(softwareGain)
         refreshDevices()
         installListeners()
         applyAutoSwitch()
+
+        keyMonitor = VolumeKeyMonitor { [weak self] key in
+            DispatchQueue.main.async { self?.handleVolumeKey(key) }
+        }
+        keyMonitor?.start()
+        VolumeKeyMonitor.requestAccessIfNeeded()
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(appWillTerminate),
+            name: NSApplication.willTerminateNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(appDidBecomeActive),
+            name: NSApplication.didBecomeActiveNotification,
+            object: nil
+        )
     }
 
     deinit {
         for (var addr, block) in listeners {
             AudioObjectRemovePropertyListenerBlock(CoreAudioShim.systemObjectID, &addr, nil, block)
         }
+    }
+
+    @objc private func appWillTerminate() {
+        keyMonitor?.stop()
+        softwareEngine.stop()
+    }
+
+    @objc private func appDidBecomeActive() {
+        keyMonitor?.start()
+        updateSoftwareEngineForCurrentOutput()
+    }
+
+    func shutdown() {
+        appWillTerminate()
     }
 
     // MARK: - Kalıcılık
@@ -61,6 +104,7 @@ final class AudioManager: ObservableObject {
     private func persist() {
         UserDefaults.standard.set(volumes, forKey: Self.volumesKey)
         UserDefaults.standard.set(kindOverrides, forKey: Self.kindsKey)
+        UserDefaults.standard.set(softwareGain, forKey: Self.softwareGainKey)
     }
 
     private func volumeKey(uid: String, direction: DeviceDirection) -> String {
@@ -79,6 +123,7 @@ final class AudioManager: ObservableObject {
 
         for id in ids {
             guard let uid = CoreAudioShim.string(id, selector: kAudioDevicePropertyDeviceUID) else { continue }
+            guard uid != "com.semsyilmaz.opensound.tap" else { continue }
             let name = CoreAudioShim.string(id, selector: kAudioObjectPropertyName) ?? uid
             let transport: UInt32 = CoreAudioShim.number(id, selector: kAudioDevicePropertyTransportType) ?? 0
 
@@ -129,24 +174,46 @@ final class AudioManager: ObservableObject {
             volumes = newVolumes
             persist()
         }
+        updateSoftwareEngineForCurrentOutput()
     }
 
     // MARK: - Ses seviyesi
 
+    /// Donanım sesi olmayan çıkışlar yazılım gain'i ile kontrol edilir.
+    func usesSoftwareVolume(for device: AudioDevice, direction: DeviceDirection) -> Bool {
+        direction == .output && !device.hasVolume(for: .output)
+    }
+
+    func canControlVolume(for device: AudioDevice, direction: DeviceDirection) -> Bool {
+        if direction == .output { return true }
+        return device.hasVolume(for: .input)
+    }
+
     func volume(for device: AudioDevice, direction: DeviceDirection) -> Float {
-        volumes[volumeKey(uid: device.uid, direction: direction)] ?? 0
+        if usesSoftwareVolume(for: device, direction: direction) { return softwareGain }
+        return volumes[volumeKey(uid: device.uid, direction: direction)] ?? 0
     }
 
     func setVolume(_ value: Float, for device: AudioDevice, direction: DeviceDirection) {
+        let clamped = min(max(value, 0), 1)
+        if usesSoftwareVolume(for: device, direction: direction) {
+            softwareGain = clamped
+            softwareEngine.setGain(clamped)
+            persist()
+            return
+        }
+
         let key = volumeKey(uid: device.uid, direction: direction)
-        volumes[key] = value
+        volumes[key] = clamped
         preMute.removeValue(forKey: key)
         persist()
-        applyVolume(value, to: device, direction: direction)
+        applyVolume(clamped, to: device, direction: direction)
     }
 
     func toggleMute(for device: AudioDevice, direction: DeviceDirection) {
-        let key = volumeKey(uid: device.uid, direction: direction)
+        let key = usesSoftwareVolume(for: device, direction: direction)
+            ? "software"
+            : volumeKey(uid: device.uid, direction: direction)
         let current = volume(for: device, direction: direction)
         if current > 0.001 {
             preMute[key] = current
@@ -188,7 +255,9 @@ final class AudioManager: ObservableObject {
             lastError = "Çıkış değiştirilemedi: \(device.name) (\(status))"
             return
         }
+        defaultOutputID = device.id
         applyVolume(volume(for: device, direction: .output), to: device, direction: .output)
+        updateSoftwareEngineForCurrentOutput()
     }
 
     func selectInput(_ device: AudioDevice) {
@@ -201,6 +270,7 @@ final class AudioManager: ObservableObject {
             lastError = "Giriş değiştirilemedi: \(device.name) (\(status))"
             return
         }
+        defaultInputID = device.id
         applyVolume(volume(for: device, direction: .input), to: device, direction: .input)
     }
 
@@ -287,6 +357,56 @@ final class AudioManager: ObservableObject {
         if let input = preferredInput(), input.id != defaultInputID {
             selectInput(input)
         }
+    }
+
+    // MARK: - Yazılım sesi ve tuşlar
+
+    private func updateSoftwareEngineForCurrentOutput() {
+        guard let output = devices.first(where: { $0.id == defaultOutputID }) else { return }
+
+        if !output.hasVolume(for: .output) {
+            if !softwareEngine.isConfigured(for: output.uid) {
+                if softwareEngine.isActive { softwareEngine.stop() }
+                softwareEngine.setGain(softwareGain)
+                softwareEngine.start(outputUID: output.uid)
+                lastSoftwareOutputID = defaultOutputID
+            }
+        } else if softwareEngine.isActive {
+            softwareEngine.stop()
+            lastSoftwareOutputID = 0
+        }
+
+        usingSoftwareVolume = softwareEngine.isActive
+        let isOurError = ["Ses yakalama", "Ses aygıtı", "Ses işleyicisi", "Ses başlatılamadı", "Accessibility"].contains { prefix in
+            lastError?.contains(prefix) == true
+        }
+        if let error = softwareEngine.error {
+            lastError = error
+        } else if !VolumeKeyMonitor.isTrusted() {
+            lastError = "Ses tuşlarının kontrolü için Accessibility izni gerekiyor."
+        } else if isOurError {
+            lastError = nil
+        }
+    }
+
+    private func handleVolumeKey(_ key: VolumeKeyMonitor.Key) {
+        guard let output = devices.first(where: { $0.id == defaultOutputID }) else { return }
+
+        let step: Float = 0.05
+        let current = volume(for: output, direction: .output)
+        var next: Float
+
+        switch key {
+        case .up:
+            next = min(1, current + step)
+        case .down:
+            next = max(0, current - step)
+        case .mute:
+            next = current > 0.001 ? 0 : (preMute[usesSoftwareVolume(for: output, direction: .output) ? "software" : volumeKey(uid: output.uid, direction: .output)] ?? 0.5)
+        }
+
+        setVolume(next, for: output, direction: .output)
+        VolumeHUD.shared.show(level: next, muted: next <= 0.001)
     }
 
     // MARK: - Olay dinleme

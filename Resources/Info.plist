@@ -17,10 +17,12 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
-	<string>13.0</string>
+	<string>14.2</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>OpenSound, giriş cihazlarını ve ses seviyelerini okumak için mikrofon erişimi kullanır.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>OpenSound, donanım ses kontrolü olmayan cihazlarda yazılım ses seviyesi uygulamak için sistem sesini yakalar.</string>
 </dict>
 </plist>

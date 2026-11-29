@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct SettingsView: View {
     @EnvironmentObject private var audio: AudioManager
@@ -6,6 +7,27 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Text("İzinler")
+                .font(.headline)
+
+            if VolumeKeyMonitor.isTrusted() {
+                Label("Accessibility izni verildi", systemImage: "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.green)
+            } else {
+                Text("Ses tuşlarını kontrol etmek için Accessibility izni gerekir.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button("Accessibility izni ver") {
+                    VolumeKeyMonitor.requestAccessIfNeeded()
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+            }
+
+            Divider()
+
             Text("Cihaz türleri")
                 .font(.headline)
 

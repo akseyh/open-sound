@@ -11,10 +11,14 @@ macOS menü çubuğundan ses cihazı seçimi ve cihaz bazlı ses seviyesi. Sound
 - Harici mikrofon takılınca giriş otomatik değişir, aynı sınıfta en yeni takılan kazanır
 - Elle seçim korunur, cihaz takılma/çıkarma olayında otomatik kural tekrar uygulanır
 - Cihaz türü yanlış tanınırsa dişli ikonundan düzeltilebilir
+- Donanım ses kontrolü olmayan monitörlerde yazılım ses seviyesi: monitör maksimumda kalır, ses tuşları 0'a kadar kısar ve geri artırır
+- Ses tuşları her zaman uygulama tarafından yönetilir, kendi HUD göstergesi gösterilir
 
 ## Gereksinimler
 
-macOS 13+, Xcode komut satırı araçları.
+macOS 14.2+, Xcode komut satırı araçları. Yazılım ses kontrolü (process tap) bu sürümden itibaren kullanılabilir.
+
+Ses tuşlarını yönetmek için **Accessibility (Erişilebilirlik)** izni gerekir. İlk açılışta dişli ikonundan verilebilir. Sistem sesini yazılım kazancı için yakalamak macOS'in sistem sesi erişim iznini kullanır. Ad-hoc imzalı geliştirme sürümlerinde her yeniden derlemede izin yeniden verilmelidir.
 
 ## Derleme
 
@@ -35,7 +39,7 @@ SIGN_IDENTITY="Developer ID Application: Ad Soyad (TEAMID)" ./scripts/build-app.
 
 ## Bilinen sınırlar
 
-- Bazı HDMI/monitör cihazlarında donanım ses kontrolü yoktur. Bu cihazlarda slider devre dışı kalır ve uyarı gösterilir.
+- Yazılım sesi, diğer uygulamaların sesini bir process tap ile yakalayıp gain uygulayarak çıkışa gönderir. Uygulama kapanırsa ses akışı da durur; küçük bir gecikme olabilir.
 - Otomatik geçiş cihaz olaylarında uygulanır. Sesi başka bir yerden (örn. sistem ayarlarından) değiştirmek uygulamanın kayıtlı değerini güncellemez.
 - Uygulama bazlı ses yönlendirme kapsam dışıdır, macOS açık API sunmaz.
 

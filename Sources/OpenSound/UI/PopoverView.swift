@@ -33,6 +33,12 @@ struct PopoverView: View {
                 defaultID: audio.defaultInputID
             )
 
+            if audio.usingSoftwareVolume {
+                Text("Ses tuşları yazılım seviyesini kontrol eder")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
             if let error = audio.lastError {
                 Text(error)
                     .font(.caption2)
