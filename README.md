@@ -29,7 +29,7 @@ En son sürümü DMG olarak indirip `OpenSound.app` uygulamasını Uygulamalar k
 **[OpenSound-0.1.0.dmg indir](https://github.com/akseyh/open-sound/releases/download/v0.1.0/OpenSound-0.1.0.dmg)**
 
 - macOS 14.2+ · Sürüm 0.1.0
-- SHA-256: `030a989fad645f16b9e7858230973ae57f58a6647b1db2d93f710ad562ab2d89`
+- SHA-256: `afb86942205b7ff27dc94684e5b156710f705a718f12ba8e32f48849de56d1cd`
 - Ad-hoc imzalıdır; ilk açılışta `Control` + tıklayıp **Aç** gerekebilir.
 
 Açılış sayfası: [docs/index.html](docs/index.html)
