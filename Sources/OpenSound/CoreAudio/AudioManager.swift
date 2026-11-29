@@ -20,6 +20,10 @@ final class AudioManager: ObservableObject {
     private var listeners: [(AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private var debounce: DispatchWorkItem?
     private var pendingPolicy = false
+    private var pendingPolicyEvenIfUnchanged = false
+    private var knownDeviceUIDs: Set<String> = []
+    private var manualOutputUID: String?
+    private var manualInputUID: String?
 
     private let softwareEngine = SoftwareVolumeEngine.shared
     private var keyMonitor: VolumeKeyMonitor?
@@ -28,6 +32,8 @@ final class AudioManager: ObservableObject {
     private static let volumesKey = "opensound.volumes.v1"
     private static let kindsKey = "opensound.kinds.v1"
     private static let softwareGainKey = "opensound.software.gain.v1"
+    private static let manualOutputKey = "opensound.manual.output.v1"
+    private static let manualInputKey = "opensound.manual.input.v1"
 
     var outputDevices: [AudioDevice] { devices.filter(\.isOutput) }
     var inputDevices: [AudioDevice] { devices.filter(\.isInput) }
@@ -36,10 +42,11 @@ final class AudioManager: ObservableObject {
         volumes = Self.loadVolumes()
         kindOverrides = Self.loadKinds()
         softwareGain = UserDefaults.standard.object(forKey: Self.softwareGainKey) as? Float ?? 1.0
+        manualOutputUID = UserDefaults.standard.string(forKey: Self.manualOutputKey)
+        manualInputUID = UserDefaults.standard.string(forKey: Self.manualInputKey)
         softwareEngine.setGain(softwareGain)
         refreshDevices()
         installListeners()
-        applyAutoSwitch()
 
         keyMonitor = VolumeKeyMonitor { [weak self] key in
             DispatchQueue.main.async { self?.handleVolumeKey(key) }
@@ -116,7 +123,8 @@ final class AudioManager: ObservableObject {
 
     // MARK: - Cihazlistesi
 
-    private func refreshDevices() {
+    @discardableResult
+    private func refreshDevices() -> Bool {
         let ids = CoreAudioShim.objectIDs(CoreAudioShim.systemObjectID, selector: kAudioHardwarePropertyDevices)
         var result: [AudioDevice] = []
         var newVolumes = volumes
@@ -170,11 +178,28 @@ final class AudioManager: ObservableObject {
         defaultInputID = CoreAudioShim.id(CoreAudioShim.systemObjectID, selector: kAudioHardwarePropertyDefaultInputDevice) ?? 0
         firstSeen = firstSeen.filter { ids.contains($0.key) }
 
+        // Sadece gerçek cihaz takılıp çıktığında otomatik kural yeniden uygulanır.
+        // Yazılım sesi aggregate cihazı burada filtrelendiği için açılıp kapanması
+        // "cihaz değişti" sayılmaz.
+        let currentUIDs = Set(result.map(\.uid))
+        let deviceSetChanged = currentUIDs != knownDeviceUIDs
+        knownDeviceUIDs = currentUIDs
+
+        if let uid = manualOutputUID, !currentUIDs.contains(uid) {
+            manualOutputUID = nil
+            UserDefaults.standard.removeObject(forKey: Self.manualOutputKey)
+        }
+        if let uid = manualInputUID, !currentUIDs.contains(uid) {
+            manualInputUID = nil
+            UserDefaults.standard.removeObject(forKey: Self.manualInputKey)
+        }
+
         if newVolumes != volumes {
             volumes = newVolumes
             persist()
         }
         updateSoftwareEngineForCurrentOutput()
+        return deviceSetChanged
     }
 
     // MARK: - Ses seviyesi
@@ -245,7 +270,15 @@ final class AudioManager: ObservableObject {
 
     // MARK: - Varsayılan cihaz
 
+    /// Kullanıcı menüden seçtiğinde tercih kaydedilir ve otomatik kural bu cihazı bozmaz.
     func selectOutput(_ device: AudioDevice) {
+        guard applyOutput(device) else { return }
+        manualOutputUID = device.uid
+        UserDefaults.standard.set(device.uid, forKey: Self.manualOutputKey)
+    }
+
+    @discardableResult
+    private func applyOutput(_ device: AudioDevice) -> Bool {
         let status = CoreAudioShim.setID(
             CoreAudioShim.systemObjectID,
             selector: kAudioHardwarePropertyDefaultOutputDevice,
@@ -253,14 +286,22 @@ final class AudioManager: ObservableObject {
         )
         if status != noErr {
             lastError = "Çıkış değiştirilemedi: \(device.name) (\(status))"
-            return
+            return false
         }
         defaultOutputID = device.id
         applyVolume(volume(for: device, direction: .output), to: device, direction: .output)
         updateSoftwareEngineForCurrentOutput()
+        return true
     }
 
     func selectInput(_ device: AudioDevice) {
+        guard applyInput(device) else { return }
+        manualInputUID = device.uid
+        UserDefaults.standard.set(device.uid, forKey: Self.manualInputKey)
+    }
+
+    @discardableResult
+    private func applyInput(_ device: AudioDevice) -> Bool {
         let status = CoreAudioShim.setID(
             CoreAudioShim.systemObjectID,
             selector: kAudioHardwarePropertyDefaultInputDevice,
@@ -268,10 +309,11 @@ final class AudioManager: ObservableObject {
         )
         if status != noErr {
             lastError = "Giriş değiştirilemedi: \(device.name) (\(status))"
-            return
+            return false
         }
         defaultInputID = device.id
         applyVolume(volume(for: device, direction: .input), to: device, direction: .input)
+        return true
     }
 
     // MARK: - Otomatik geçiş
@@ -295,7 +337,7 @@ final class AudioManager: ObservableObject {
             kindOverrides[device.uid] = kind.rawValue
         }
         persist()
-        scheduleRefresh(applyPolicy: true)
+        scheduleRefresh(applyPolicy: true, evenIfUnchanged: true)
     }
 
     private func classify(_ device: AudioDevice) -> DeviceKind {
@@ -351,11 +393,11 @@ final class AudioManager: ObservableObject {
     }
 
     private func applyAutoSwitch() {
-        if let output = preferredOutput(), output.id != defaultOutputID {
-            selectOutput(output)
+        if manualOutputUID == nil, let output = preferredOutput(), output.id != defaultOutputID {
+            applyOutput(output)
         }
-        if let input = preferredInput(), input.id != defaultInputID {
-            selectInput(input)
+        if manualInputUID == nil, let input = preferredInput(), input.id != defaultInputID {
+            applyInput(input)
         }
     }
 
@@ -433,15 +475,18 @@ final class AudioManager: ObservableObject {
         }
     }
 
-    private func scheduleRefresh(applyPolicy: Bool) {
+    private func scheduleRefresh(applyPolicy: Bool, evenIfUnchanged: Bool = false) {
         pendingPolicy = pendingPolicy || applyPolicy
+        pendingPolicyEvenIfUnchanged = pendingPolicyEvenIfUnchanged || evenIfUnchanged
         debounce?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             let shouldApply = self.pendingPolicy
+            let force = self.pendingPolicyEvenIfUnchanged
             self.pendingPolicy = false
-            self.refreshDevices()
-            if shouldApply { self.applyAutoSwitch() }
+            self.pendingPolicyEvenIfUnchanged = false
+            let deviceSetChanged = self.refreshDevices()
+            if shouldApply && (deviceSetChanged || force) { self.applyAutoSwitch() }
         }
         debounce = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
