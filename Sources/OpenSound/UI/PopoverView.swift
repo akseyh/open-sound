@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct PopoverView: View {
     @EnvironmentObject private var audio: AudioManager
@@ -43,6 +44,18 @@ struct PopoverView: View {
                 Text(error)
                     .font(.caption2)
                     .foregroundStyle(.red)
+            }
+
+            Divider()
+
+            HStack {
+                Spacer()
+                Button {
+                    NSApp.terminate(nil)
+                } label: {
+                    Label("OpenSound'dan Çık", systemImage: "power")
+                }
+                .keyboardShortcut("q", modifiers: .command)
             }
         }
         .padding(14)
