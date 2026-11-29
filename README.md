@@ -14,7 +14,7 @@ Tanıtım sayfası: **[https://akseyh.github.io/open-sound/](https://akseyh.gith
 - Elle seçim korunur, cihaz takılma/çıkarma olayında otomatik kural tekrar uygulanır
 - Cihaz türü yanlış tanınırsa dişli ikonundan düzeltilebilir
 - Donanım ses kontrolü olmayan monitörlerde yazılım ses seviyesi: monitör maksimumda kalır, ses tuşları 0'a kadar kısar ve geri artırır
-- Ses tuşları her zaman uygulama tarafından yönetilir, kendi HUD göstergesi gösterilir
+- Ses tuşları her zaman uygulama tarafından yönetilir; kendi HUD göstergesi çıkış cihazının adını ve seviyesini gösterir
 
 ## Gereksinimler
 

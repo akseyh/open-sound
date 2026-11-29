@@ -10,7 +10,7 @@ final class VolumeHUD {
 
     private init() {
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 268, height: 68),
+            contentRect: NSRect(x: 0, y: 0, width: 292, height: 76),
             styleMask: [.borderless],
             backing: .buffered,
             defer: false
@@ -23,9 +23,9 @@ final class VolumeHUD {
         window.collectionBehavior = [.transient, .ignoresCycle]
     }
 
-    func show(level: Float, muted: Bool) {
+    func show(level: Float, muted: Bool, deviceName: String) {
         window.contentView = NSHostingView(
-            rootView: HUDView(level: level, muted: muted)
+            rootView: HUDView(level: level, muted: muted, deviceName: deviceName)
                 .environment(\.colorScheme, .dark)
         )
         positionTopRight()
@@ -51,6 +51,7 @@ final class VolumeHUD {
 struct HUDView: View {
     let level: Float
     let muted: Bool
+    let deviceName: String
 
     private var icon: String {
         if muted || level <= 0.001 { return "speaker.slash.fill" }
@@ -60,25 +61,39 @@ struct HUDView: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 22, weight: .semibold))
                 .frame(width: 26)
 
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule(style: .continuous)
-                        .fill(Color.white.opacity(0.22))
-                    Capsule(style: .continuous)
-                        .fill(Color.white)
-                        .frame(width: proxy.size.width * CGFloat(min(max(level, 0), 1)))
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(spacing: 8) {
+                    Text(deviceName)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 4)
+                    Text("\(Int((min(max(level, 0), 1)) * 100))%")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .monospacedDigit()
                 }
+
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule(style: .continuous)
+                            .fill(Color.white.opacity(0.22))
+                        Capsule(style: .continuous)
+                            .fill(Color.white)
+                            .frame(width: proxy.size.width * CGFloat(min(max(level, 0), 1)))
+                    }
+                }
+                .frame(height: 7)
             }
-            .frame(height: 8)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .frame(width: 268, height: 68)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 15)
+        .frame(width: 292, height: 76)
         .foregroundStyle(.white)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {

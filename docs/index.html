@@ -186,12 +186,14 @@
     .popover-foot { display: flex; align-items: center; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #eceef5; font-size: 11px; color: #6f7590; }
     .popover-foot .icon { width: 13px; height: 13px; }
     .hud {
-      position: absolute; right: 4px; top: 42px; z-index: 2; width: 184px;
+      position: absolute; right: 4px; top: 42px; z-index: 2; width: 224px;
       background: rgba(28, 30, 48, .82); color: #fff; border: 1px solid rgba(255, 255, 255, .18);
       border-radius: 14px; padding: 12px 14px; backdrop-filter: blur(16px); box-shadow: 0 16px 30px -14px rgba(0, 0, 0, .6);
     }
-    .hud-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; }
+    .hud-top { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; }
     .hud-top .icon { width: 16px; height: 16px; }
+    .hud-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hud-value { opacity: .75; font-variant-numeric: tabular-nums; }
     .hud-track { height: 7px; margin-top: 10px; border-radius: 99px; background: rgba(255, 255, 255, .2); overflow: hidden; }
     .hud-track span { display: block; height: 100%; width: 38%; border-radius: inherit; background: #fff; transition: width .2s; }
 
@@ -327,7 +329,7 @@
       .hero { padding-top: 36px; }
       .section { padding: 62px 0; }
       .features, .steps { grid-template-columns: 1fr; }
-      .hud { right: 0; top: 30px; width: 158px; }
+      .hud { right: 0; top: 30px; width: 190px; }
       .desktop { padding: 8px 8px 24px; }
       .popover { padding: 12px; }
       .strip-sep { display: none; }
@@ -454,7 +456,11 @@
           </div>
 
           <div class="hud" aria-hidden="true">
-            <div class="hud-top"><span><svg class="icon"><use href="#i-speaker"/></svg></span><span id="hudValue">38%</span></div>
+            <div class="hud-top">
+              <svg class="icon"><use href="#i-speaker"/></svg>
+              <span class="hud-name" id="hudDevice">Harici Monitör</span>
+              <span class="hud-value" id="hudValue">38%</span>
+            </div>
             <div class="hud-track"><span id="hudBar"></span></div>
           </div>
         </div>
@@ -499,7 +505,7 @@
           <article class="card">
             <div class="card-icon"><svg class="icon"><use href="#i-bolt"/></svg></div>
             <h3>Kendi ses göstergen</h3>
-            <p>Ses tuşlarına bastığında macOS tarzı, sade bir gösterge sağ üstte çıkar. Ayarladığın seviyeyi anında görürsün.</p>
+            <p>Ses tuşlarına bastığında macOS tarzı, sade bir gösterge sağ üstte çıkar. Hangi cihazın sesini değiştirdiğini ve yeni seviyeyi anında görürsün.</p>
           </article>
           <article class="card">
             <div class="card-icon"><svg class="icon"><use href="#i-leaf"/></svg></div>
@@ -664,12 +670,14 @@
 
     const hudBar = document.getElementById('hudBar');
     const hudValue = document.getElementById('hudValue');
+    const hudDevice = document.getElementById('hudDevice');
     document.querySelectorAll('input[data-volume]').forEach(input => {
       const output = input.parentElement.querySelector('output');
       input.addEventListener('input', () => {
         output.textContent = input.value + '%';
         hudBar.style.width = input.value + '%';
         hudValue.textContent = input.value + '%';
+        hudDevice.textContent = input.closest('.device').querySelector('.device-name span').textContent.trim();
       });
     });
     document.querySelectorAll('[data-mute]').forEach(button => {

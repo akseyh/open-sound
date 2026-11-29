@@ -448,7 +448,7 @@ final class AudioManager: ObservableObject {
         }
 
         setVolume(next, for: output, direction: .output)
-        VolumeHUD.shared.show(level: next, muted: next <= 0.001)
+        VolumeHUD.shared.show(level: next, muted: next <= 0.001, deviceName: output.name)
     }
 
     // MARK: - Olay dinleme
