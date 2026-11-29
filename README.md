@@ -2,6 +2,8 @@
 
 macOS menü çubuğundan ses cihazı seçimi ve cihaz bazlı ses seviyesi. SoundSource'a basit alternatif, EQ ve efekt yok.
 
+Tanıtım sayfası: [`docs/index.html`](docs/index.html) — GitHub Pages için `/docs` klasörü.
+
 ## Özellikler
 
 - Menü çubuğu popover, Dock'da ikon yok

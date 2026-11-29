@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenSound — macOS için sade ses yönetimi</title>
+  <meta name="description" content="Monitör sesini açıp kıs, harici mikrofon ve hoparlörlerini tek tıkla yönet. OpenSound ücretsiz, açık kaynak ve sadece ihtiyacın olanı yapar.">
+  <meta name="theme-color" content="#f7f8fc">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M14 32h6l5-12 8 24 7-18 5 6h5' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f7f8fc;
+      --surface: #ffffff;
+      --surface-2: #f1f3f9;
+      --text: #171a2b;
+      --muted: #666d84;
+      --line: #e3e6f0;
+      --accent: #4f46e5;
+      --accent-dark: #3f37c9;
+      --accent-soft: #eeecff;
+      --accent-text: #ffffff;
+      --green: #0f9d6b;
+      --green-soft: #e7f7f0;
+      --shadow: 0 18px 50px -24px rgba(30, 34, 70, .35);
+      --shadow-sm: 0 2px 10px rgba(30, 34, 70, .06);
+      --radius: 18px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1020;
+        --surface: #171a2e;
+        --surface-2: #20243c;
+        --text: #f2f3fa;
+        --muted: #a7adc5;
+        --line: #2d3250;
+        --accent: #8b83ff;
+        --accent-dark: #a29bff;
+        --accent-soft: #262549;
+        --accent-text: #11132a;
+        --green: #4ad6a4;
+        --green-soft: #17342b;
+        --shadow: 0 22px 60px -28px rgba(0, 0, 0, .8);
+        --shadow-sm: 0 2px 10px rgba(0, 0, 0, .2);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    svg.icon { width: 20px; height: 20px; display: block; flex: none; }
+
+    .wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 100;
+      background: var(--surface); color: var(--text); padding: 10px 14px; border-radius: 8px;
+    }
+    .skip-link:focus { left: 12px; }
+
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+    /* Header */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: saturate(180%) blur(14px);
+      border-bottom: 1px solid transparent;
+      transition: border-color .2s;
+    }
+    .site-header.is-scrolled { border-bottom-color: var(--line); }
+    .header-inner {
+      min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: -.02em; font-size: 18px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(145deg, #6c63ff, var(--accent)); color: #fff;
+      box-shadow: 0 6px 14px -6px rgba(79, 70, 229, .7);
+    }
+    .brand-mark .icon { width: 20px; height: 20px; }
+    .nav { display: flex; align-items: center; gap: 26px; }
+    .nav a { color: var(--muted); font-size: 14px; font-weight: 600; }
+    .nav a:hover { color: var(--text); }
+    .nav .nav-cta {
+      color: var(--accent-text); background: var(--accent); padding: 9px 16px; border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav .nav-cta:hover { background: var(--accent-dark); color: var(--accent-text); }
+    .menu-toggle { display: none; background: none; border: 0; color: var(--text); padding: 6px; cursor: pointer; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid transparent;
+      font-weight: 700; font-size: 15px; cursor: pointer; transition: transform .15s, background .15s, border-color .15s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: var(--accent-text); box-shadow: 0 10px 24px -12px rgba(79, 70, 229, .9); }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--line); }
+    .btn-ghost:hover { border-color: var(--accent); }
+    .btn .icon { width: 18px; height: 18px; }
+
+    /* Hero */
+    .hero { padding: 74px 0 40px; }
+    .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 56px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 700;
+    }
+    .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    h1 {
+      margin: 20px 0 18px; font-size: clamp(38px, 5vw, 58px); line-height: 1.08; letter-spacing: -.045em; font-weight: 800;
+    }
+    h1 .under { color: var(--accent); }
+    .lead { margin: 0 0 12px; max-width: 540px; font-size: 18px; color: var(--muted); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .hero-note { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+    .hero-note strong { color: var(--text); }
+
+    /* App preview */
+    .preview { position: relative; padding: 18px 0 18px 18px; }
+    .preview::before {
+      content: ""; position: absolute; inset: 6% -6% 2% 8%; border-radius: 40px;
+      background: radial-gradient(circle at 70% 30%, rgba(124, 112, 255, .22), transparent 65%);
+      filter: blur(18px); z-index: 0;
+    }
+    .desktop {
+      position: relative; z-index: 1; border-radius: 16px; overflow: hidden;
+      background: linear-gradient(150deg, #ced7f0, #aebce4 55%, #d9c7e6);
+      border: 1px solid rgba(255, 255, 255, .6);
+      box-shadow: var(--shadow); padding: 10px 10px 34px;
+    }
+    .menubar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(255, 255, 255, .7); border-radius: 8px; padding: 6px 12px;
+      font-size: 12px; font-weight: 650; color: #22263c; backdrop-filter: blur(6px);
+    }
+    .menubar-left { display: flex; align-items: center; gap: 14px; }
+    .menubar-brand { display: inline-flex; align-items: center; gap: 6px; }
+    .menubar-brand .icon { width: 14px; height: 14px; color: var(--accent); }
+    .menubar-right { display: flex; align-items: center; gap: 10px; color: #4a506b; }
+    .popover {
+      width: min(100%, 366px); margin: 14px 0 0 auto; background: rgba(252, 252, 255, .96);
+      border: 1px solid rgba(255, 255, 255, .9); border-radius: 14px; padding: 16px;
+      box-shadow: 0 18px 40px -18px rgba(20, 24, 60, .55); color: #1d2036;
+    }
+    .popover-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .popover-title strong { font-size: 14px; }
+    .popover-title span { font-size: 11px; color: #7c829a; }
+    .field-label { display: block; font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: #7b8199; margin: 12px 0 6px; }
+    .fake-select {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #fff; border: 1px solid #dfe2ee; border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 650;
+    }
+    .fake-select .icon { width: 14px; height: 14px; color: #8b90a6; }
+    .device { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid #eceef5; }
+    .device:last-of-type { border-bottom: 0; }
+    .device-icon { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: #eceafc; color: #5b52da; }
+    .device-icon .icon { width: 13px; height: 13px; }
+    .device-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 650; }
+    .device-name small { color: #9298ae; font-size: 10px; font-weight: 600; }
+    .device-row { display: flex; align-items: center; gap: 8px; grid-column: 2 / -1; }
+    .device-row input[type="range"] { flex: 1; width: 100%; height: 4px; accent-color: #5b52da; cursor: pointer; }
+    .device-row output { min-width: 32px; text-align: right; font-size: 10px; color: #7b8199; font-variant-numeric: tabular-nums; }
+    .mute {
+      width: 24px; height: 24px; border-radius: 6px; border: 1px solid #e2e5ef; background: #fff; color: #767d95;
+      display: grid; place-items: center; cursor: pointer; padding: 0;
+    }
+    .mute .icon { width: 13px; height: 13px; }
+    .mute[aria-pressed="true"] { background: #fee9e9; border-color: #f5c6c6; color: #c94040; }
+    .popover-foot { display: flex; align-items: center; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #eceef5; font-size: 11px; color: #6f7590; }
+    .popover-foot .icon { width: 13px; height: 13px; }
+    .hud {
+      position: absolute; right: -16px; top: 42px; z-index: 2; width: 184px;
+      background: rgba(28, 30, 48, .82); color: #fff; border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 14px; padding: 12px 14px; backdrop-filter: blur(16px); box-shadow: 0 16px 30px -14px rgba(0, 0, 0, .6);
+    }
+    .hud-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; }
+    .hud-top .icon { width: 16px; height: 16px; }
+    .hud-track { height: 7px; margin-top: 10px; border-radius: 99px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+    .hud-track span { display: block; height: 100%; width: 38%; border-radius: inherit; background: #fff; transition: width .2s; }
+
+    /* Trust strip */
+    .strip { border-block: 1px solid var(--line); background: var(--surface); }
+    .strip-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 30px; padding: 20px 0; }
+    .strip-item { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .strip-item .icon { width: 17px; height: 17px; color: var(--green); }
+    .strip-sep { width: 1px; height: 18px; background: var(--line); }
+
+    /* Sections */
+    section { scroll-margin-top: 84px; }
+    .section { padding: 86px 0; }
+    .section-head { max-width: 660px; margin-bottom: 38px; }
+    .section-tag { color: var(--accent); font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    h2 { margin: 10px 0 12px; font-size: clamp(28px, 3.6vw, 40px); line-height: 1.15; letter-spacing: -.035em; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 17px; }
+
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card {
+      position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 26px; box-shadow: var(--shadow-sm); transition: transform .18s, border-color .18s;
+    }
+    .card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+    .card-icon {
+      width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      background: var(--accent-soft); color: var(--accent); margin-bottom: 18px;
+    }
+    .card-icon .icon { width: 22px; height: 22px; }
+    .card h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.015em; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .pill {
+      display: inline-block; margin-top: 14px; padding: 4px 9px; border-radius: 999px;
+      background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 750;
+    }
+
+    /* Steps */
+    .steps-section { background: var(--surface); border-block: 1px solid var(--line); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; counter-reset: step; }
+    .step { position: relative; padding-top: 52px; }
+    .step::before {
+      counter-increment: step; content: counter(step); position: absolute; top: 0; left: 0;
+      width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+      background: var(--accent); color: var(--accent-text); font-weight: 800; font-size: 15px;
+    }
+    .step:not(:last-child)::after {
+      content: ""; position: absolute; top: 17px; left: 48px; right: -14px; height: 1px; background: var(--line);
+    }
+    .step h3 { margin: 0 0 6px; font-size: 17px; }
+    .step p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    /* Install */
+    .install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .install-card h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 19px; }
+    .install-card h3 .icon { width: 20px; height: 20px; color: var(--accent); }
+    .install-card p { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+    .badge {
+      padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+      font-size: 11px; font-weight: 750; margin-left: auto;
+    }
+    .code {
+      position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 12px 12px 12px 16px;
+    }
+    .code code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-x: auto; white-space: nowrap; }
+    .copy {
+      flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px; font-weight: 700;
+    }
+    .copy:hover { color: var(--accent); border-color: var(--accent); }
+    .fine { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+    .note {
+      display: flex; gap: 12px; margin-top: 20px; padding: 16px 18px; border-radius: 14px;
+      background: var(--accent-soft); color: var(--text); font-size: 14px;
+    }
+    .note .icon { color: var(--accent); margin-top: 2px; }
+    .note strong { display: block; margin-bottom: 2px; }
+
+    /* FAQ */
+    .faq { max-width: 800px; margin-inline: auto; }
+    .faq details { border-bottom: 1px solid var(--line); }
+    .faq summary {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 18px 2px; cursor: pointer; font-weight: 700; list-style: none;
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; color: var(--accent); font-size: 22px; line-height: 1; }
+    .faq details[open] summary::after { content: "−"; }
+    .faq details p { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+
+    /* CTA + footer */
+    .cta { padding: 0 0 86px; }
+    .cta-box {
+      position: relative; overflow: hidden; text-align: center; padding: 56px 24px; border-radius: 24px;
+      background: linear-gradient(140deg, #4f46e5, #6d5df6 55%, #9061dc); color: #fff; box-shadow: var(--shadow);
+    }
+    .cta-box::after {
+      content: ""; position: absolute; width: 420px; height: 420px; border-radius: 50%; right: -140px; top: -220px;
+      background: rgba(255, 255, 255, .12);
+    }
+    .cta-box h2 { margin: 0 0 10px; color: #fff; }
+    .cta-box p { margin: 0 auto 26px; max-width: 520px; color: rgba(255, 255, 255, .85); font-size: 16px; }
+    .cta-box .btn-primary { background: #fff; color: #3f37c9; }
+    .cta-box .btn-primary:hover { background: #f0eeff; }
+    .site-footer { border-top: 1px solid var(--line); padding: 26px 0; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; }
+    .footer-inner a { color: var(--accent); font-weight: 650; }
+
+    @media (max-width: 920px) {
+      .hero { padding-top: 50px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+      .preview { max-width: 520px; width: 100%; margin-inline: auto; }
+      .features, .steps { grid-template-columns: repeat(2, 1fr); }
+      .step:not(:last-child)::after { display: none; }
+      .install-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .menu-toggle { display: block; }
+      .site-header.open .nav-links {
+        display: flex; flex-direction: column; align-items: stretch; position: absolute;
+        top: 68px; left: 20px; right: 20px; padding: 14px; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); gap: 4px;
+      }
+      .site-header.open .nav-links a { padding: 10px 8px; }
+    }
+
+    @media (max-width: 600px) {
+      .wrap { width: min(100% - 28px, 1120px); }
+      .hero { padding-top: 36px; }
+      .section { padding: 62px 0; }
+      .features, .steps { grid-template-columns: 1fr; }
+      .hud { right: -4px; top: 30px; width: 158px; }
+      .desktop { padding: 8px 8px 24px; }
+      .popover { padding: 12px; }
+      .strip-sep { display: none; }
+      .btn { width: 100%; }
+      .nav { gap: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#icerik">İçeriğe geç</a>
+
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l3-7 5 14 4-11 3 4h2"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-9 0-15 4-15 11a5 5 0 0 0 5 5c7 0 10-7 10-16Z"/><path d="M5 19c2-5 6-8 11-10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2 2-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-3v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-2-2 .1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-3h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 2-2 .1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3h3v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 2 2-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21v3h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></symbol>
+  </svg>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-inner">
+      <a class="brand" href="#ust" aria-label="OpenSound ana sayfa">
+        <span class="brand-mark"><svg class="icon"><use href="#i-wave"/></svg></span>
+        OpenSound
+      </a>
+      <nav class="nav" aria-label="Ana menü">
+        <div class="nav-links" id="navLinks">
+          <a href="#ozellikler">Özellikler</a>
+          <a href="#nasil">Nasıl çalışır</a>
+          <a href="#kurulum">Kurulum</a>
+          <a href="#sss">SSS</a>
+        </div>
+        <a class="nav-cta" href="#kurulum">Ücretsiz kur</a>
+        <a href="https://github.com/akseyh/open-sound" target="_blank" rel="noopener noreferrer" aria-label="GitHub deposu" style="color:var(--muted)">
+          <svg class="icon"><use href="#i-github"/></svg>
+        </a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Menüyü aç" aria-expanded="false" aria-controls="navLinks">
+          <svg class="icon"><use href="#i-menu"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="icerik">
+    <span id="ust"></span>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow"><span class="dot"></span> macOS için · Ücretsiz &amp; açık kaynak</span>
+          <h1>Sesini yönet.<br><span class="under">Fazlasına değil.</span></h1>
+          <p class="lead">Monitörünün sesini tuşlarla açıp kıs, harici mikrofon ve hoparlörünü tek tıkla değiştir. OpenSound sadece işini gören, öğrenmesi kolay bir ses yöneticisi.</p>
+          <p class="lead">EQ yok, efekt yok, hesap yok. Sadece ihtiyacın olan özellikler — üstelik tamamen ücretsiz.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#kurulum"><svg class="icon"><use href="#i-terminal"/></svg> Homebrew ile kur</a>
+            <a class="btn btn-ghost" href="#ozellikler">Özellikleri gör <svg class="icon"><use href="#i-chevron"/></svg></a>
+          </div>
+          <p class="hero-note"><strong>macOS 14.2+</strong> · Menü çubuğunda yaşar, Dock'da yer kaplamaz.</p>
+        </div>
+
+        <div class="preview" aria-label="OpenSound uygulamasının örnek görünümü">
+          <div class="desktop">
+            <div class="menubar">
+              <div class="menubar-left">
+                <span>◉ Finder</span>
+                <span class="menubar-brand"><svg class="icon"><use href="#i-wave"/></svg> OpenSound</span>
+                <span>Safari</span>
+              </div>
+              <div class="menubar-right"><span></span><span>14:32</span></div>
+            </div>
+
+            <div class="popover">
+              <div class="popover-title"><strong>Günlük ses</strong><span>şimdi</span></div>
+
+              <label class="field-label" for="demo-output">Çıkış cihazı</label>
+              <div class="fake-select" id="demo-output">
+                <span><svg class="icon" style="display:inline;vertical-align:-3px;width:14px;height:14px"><use href="#i-monitor"/></svg> LG ULTRAWIDE · Monitör</span>
+                <svg class="icon"><use href="#i-chevron"/></svg>
+              </div>
+              <div class="device">
+                <span class="device-icon"><svg class="icon"><use href="#i-monitor"/></svg></span>
+                <div class="device-name"><span>LG ULTRAWIDE</span><small>yazılım sesi</small></div>
+                <button class="mute" data-mute data-name="LG ULTRAWIDE" aria-label="LG ULTRAWIDE sessize al" aria-pressed="false"><svg class="icon"><use href="#i-mute"/></svg></button>
+                <div class="device-row"><input type="range" min="0" max="100" value="38" data-volume aria-label="Monitör ses seviyesi"><output>38%</output></div>
+              </div>
+              <div class="device">
+                <span class="device-icon"><svg class="icon"><use href="#i-headphones"/></svg></span>
+                <div class="device-name"><span>AirPods Pro</span><small>kulaklık</small></div>
+                <button class="mute" data-mute data-name="AirPods Pro" aria-label="AirPods Pro sessize al" aria-pressed="false"><svg class="icon"><use href="#i-mute"/></svg></button>
+                <div class="device-row"><input type="range" min="0" max="100" value="80" data-volume aria-label="Kulaklık ses seviyesi"><output>80%</output></div>
+              </div>
+              <div class="device">
+                <span class="device-icon"><svg class="icon"><use href="#i-speaker"/></svg></span>
+                <div class="device-name"><span>Dahili Hoparlör</span><small>varsayılan</small></div>
+                <button class="mute" data-mute data-name="Dahili hoparlör" aria-label="Dahili hoparlör sessize al" aria-pressed="false"><svg class="icon"><use href="#i-mute"/></svg></button>
+                <div class="device-row"><input type="range" min="0" max="100" value="65" data-volume aria-label="Dahili hoparlör ses seviyesi"><output>65%</output></div>
+              </div>
+
+              <label class="field-label" for="demo-input">Giriş cihazı</label>
+              <div class="fake-select" id="demo-input">
+                <span><svg class="icon" style="display:inline;vertical-align:-3px;width:14px;height:14px"><use href="#i-mic"/></svg> Shure MV7 · Mikrofon</span>
+                <svg class="icon"><use href="#i-chevron"/></svg>
+              </div>
+              <div class="popover-foot"><svg class="icon"><use href="#i-gear"/></svg> Cihaz türü ve izinler — ayarlar menüsünde</div>
+            </div>
+
+            <div class="hud" aria-hidden="true">
+              <div class="hud-top"><span><svg class="icon"><use href="#i-speaker"/></svg></span><span id="hudValue">38%</span></div>
+              <div class="hud-track"><span id="hudBar"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="strip">
+      <div class="wrap strip-inner">
+        <span class="strip-item"><svg class="icon"><use href="#i-check"/></svg> Sadece 3 adımda kurulum</span>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <span class="strip-item"><svg class="icon"><use href="#i-check"/></svg> Ücretsiz ve açık kaynak</span>
+        <span class="strip-sep" aria-hidden="true"></span>
+        <span class="strip-item"><svg class="icon"><use href="#i-check"/></svg> Veri göndermez, hesap istemez</span>
+      </div>
+    </div>
+
+    <!-- FEATURES -->
+    <section class="section" id="ozellikler">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-tag">Özellikler</span>
+          <h2>Gereken var, gereksiz yok.</h2>
+          <p>OpenSound tek bir işi iyi yapar: ses cihazlarını ve ses seviyesini yönetmek. Menü çubuğunu açarsın, ayarını yaparsın, devam edersin.</p>
+        </div>
+        <div class="features">
+          <article class="card">
+            <div class="card-icon"><svg class="icon"><use href="#i-monitor"/></svg></div>
+            <h3>Monitör sesi gerçekten kısılır</h3>
+            <p>Donanım ses kontrolü olmayan monitörlerde bile ses tuşları çalışır. Monitör maksimumda kalır, OpenSound sesi 0'a kadar yazılım olarak ayarlar.</p>
+            <span class="pill">En çok istenen özellik</span>
+          </article>
+          <article class="card">
+            <div class="card-icon"><svg class="icon"><use href="#i-headphones"/></svg></div>
+            <h3>Harici cihazlar, tek tıkla</h3>
+            <p>USB mikrofon, kulaklık veya hoparlör taktığında giriş ve çıkış kendiliğinden doğru cihaza geçer. Manuel değiştirmek istersen listeden seçmen yeterli.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon"><svg class="icon"><use href="#i-sliders"/></svg></div>
+            <h3>Cihaz bazlı ses hafızası</h3>
+            <p>Her cihazın ses seviyesi ayrı saklanır. Kulaklıktan monitöre geçip geri döndüğünde ayarın tam bıraktığın yerde olur.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon"><svg class="icon"><use href="#i-bolt"/></svg></div>
+            <h3>Kendi ses göstergen</h3>
+            <p>Ses tuşlarına bastığında macOS tarzı, sade bir gösterge sağ üstte çıkar. Ayarladığın seviyeyi anında görürsün.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon"><svg class="icon"><use href="#i-leaf"/></svg></div>
+            <h3>Sadece ihtiyacın olan</h3>
+            <p>EQ, bas/tiz, efekt ve uygulama bazlı yönlendirme yok. İki seçim kutusu, her cihaz için bir kaydırıcı, sessize alma düğmesi. Hepsi bu.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon"><svg class="icon"><use href="#i-github"/></svg></div>
+            <h3>Ücretsiz &amp; açık kaynak</h3>
+            <p>Kod GitHub'da herkese açık. Gizli servis yok, veri yükleme yok, abonelik yok. İstersen kaynaktan kendin derle.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section steps-section" id="nasil">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-tag">Nasıl çalışır?</span>
+          <h2>Üç adım, sonra akıcı.</h2>
+          <p>Kurulumdan sonra OpenSound menü çubuğunda sessizce durur. Ses cihazlarını sen yönetirsin, geri kalanını o hatırlar.</p>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <h3>Kur</h3>
+            <p>Homebrew tek satırla kurar. İlk açılışta ses tuşlarını yönetmek için Erişilebilirlik iznini ver.</p>
+          </div>
+          <div class="step">
+            <h3>Seç ve ayarla</h3>
+            <p>Menü çubuğundan çıkışını ve girişini seç. Her cihazın sesini ayrı ayrı kaydırıcıdan ayarla.</p>
+          </div>
+          <div class="step">
+            <h3>Tak ve kullan</h3>
+            <p>Yeni bir kulaklık ya da mikrofon taktığında OpenSound otomatik olarak ona geçer. Elle seçtiğin cihaz korunur.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALL -->
+    <section class="section" id="kurulum">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-tag">Kurulum</span>
+          <h2>Ücretsiz, birkaç saniyede hazır.</h2>
+          <p>Homebrew en kolay yöntem. Kaynaktan derlemeyi tercih edersen komutlar aşağıda.</p>
+        </div>
+        <div class="install-grid">
+          <article class="card install-card">
+            <h3><svg class="icon"><use href="#i-terminal"/></svg> Homebrew <span class="badge">önerilen</span></h3>
+            <p>Terminali aç ve şu komutu çalıştır.</p>
+            <!-- HOMEbrew notu: diğer ajan tap/cask adını paylaştığında #brew-command değerini güncelle. -->
+            <div class="code">
+              <code id="brew-command">brew install --cask opensound</code>
+              <button class="copy" data-copy="#brew-command" type="button">Kopyala</button>
+            </div>
+            <p class="fine">Homebrew yayımlandığında komut netleşecek; sayfa güncellenecek.</p>
+          </article>
+          <article class="card install-card">
+            <h3><svg class="icon"><use href="#i-github"/></svg> Kaynaktan derle</h3>
+            <p>Git ve Swift komut satırı araçları yeterli.</p>
+            <div class="code">
+              <code id="source-command">git clone https://github.com/akseyh/open-sound.git &amp;&amp; cd open-sound &amp;&amp; ./scripts/build-app.sh</code>
+              <button class="copy" data-copy="#source-command" type="button">Kopyala</button>
+            </div>
+            <p class="fine"><a href="https://github.com/akseyh/open-sound" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">GitHub deposu ve README ↗</a></p>
+          </article>
+        </div>
+        <div class="note">
+          <svg class="icon"><use href="#i-info"/></svg>
+          <div><strong>Bir kez izin vermen gerekir</strong>Ses tuşlarını yakalamak için Erişilebilirlik izni, yazılım ses seviyesi için sistem sesi erişimi kullanılır. İkisini de uygulamanın ayarlar menüsünden görebilirsin.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="sss">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-tag">Sık sorulanlar</span>
+          <h2>Merak ettiklerin.</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Monitörümde ses kontrolü yok. OpenSound işe yarar mı?</summary>
+            <p>Evet. OpenSound monitörün kendi kontrolü olmasa bile ses tuşlarını yakalar ve yazılım olarak gain uygular. Monitör maksimumda kalır, ses 0'a kadar kısılabilir.</p>
+          </details>
+          <details>
+            <summary>Mikrofon ve hoparlörümü otomatik değiştirebilir mi?</summary>
+            <p>Evet. Kulaklık, monitör ve harici mikrofon takıldığında önceden belirlenen önceliğe göre giriş ve çıkış otomatik güncellenir. Aynı sınıfta en son takılan cihaz kazanır.</p>
+          </details>
+          <details>
+            <summary>Ücretli mi? Hesap açmam gerekiyor mu?</summary>
+            <p>Hayır. OpenSound tamamen ücretsiz ve açık kaynaktır. Hesap, abonelik veya ödeme bilgisi istenmez.</p>
+          </details>
+          <details>
+            <summary>Neden Erişilebilirlik izni istiyor?</summary>
+            <p>macOS, ses tuşlarını yakalamak için bu izni zorunlu kılar. İzin olmadan tuşlarla ses açma/kısma çalışmaz; diğer özellikler etkilenmez.</p>
+          </details>
+          <details>
+            <summary>EQ veya efekt var mı?</summary>
+            <p>Yok ve bilerek yok. OpenSound sadece cihaz seçimi ve ses seviyesi odaklıdır; kararlı, sade ve hızlı kalmak için başka özellik eklemez.</p>
+          </details>
+          <details>
+            <summary>Windows veya Linux için var mı?</summary>
+            <p>Şu an sadece macOS 14.2 ve üzeri desteklenir.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta">
+      <div class="wrap">
+        <div class="cta-box">
+          <h2>Sadece sesini yönetmek istiyorsun. Doğru yerdesin.</h2>
+          <p>OpenSound ücretsiz, açık kaynak ve kurulumu dakikalar sürer. Fazlasını aramaya gerek yok.</p>
+          <a class="btn btn-primary" href="#kurulum"><svg class="icon"><use href="#i-terminal"/></svg> Hemen kur</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>OpenSound · macOS 14.2+ · Ücretsiz ve açık kaynak</span>
+      <span><a href="https://github.com/akseyh/open-sound" target="_blank" rel="noopener noreferrer">GitHub ↗</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const header = document.getElementById('siteHeader');
+    const toggle = document.getElementById('menuToggle');
+
+    addEventListener('scroll', () => header.classList.toggle('is-scrolled', scrollY > 8), { passive: true });
+    toggle.addEventListener('click', () => {
+      const open = header.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+    });
+    document.querySelectorAll('#navLinks a').forEach(a => a.addEventListener('click', () => {
+      header.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }));
+
+    document.querySelectorAll('[data-copy]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const text = document.querySelector(button.dataset.copy).textContent.trim();
+        try { await navigator.clipboard.writeText(text); } catch { /* izin verilmezse sessizce geç */ }
+        button.textContent = 'Kopyalandı';
+        setTimeout(() => { button.textContent = 'Kopyala'; }, 1600);
+      });
+    });
+
+    const hudBar = document.getElementById('hudBar');
+    const hudValue = document.getElementById('hudValue');
+    document.querySelectorAll('input[data-volume]').forEach(input => {
+      const output = input.parentElement.querySelector('output');
+      input.addEventListener('input', () => {
+        output.textContent = input.value + '%';
+        hudBar.style.width = input.value + '%';
+        hudValue.textContent = input.value + '%';
+      });
+    });
+    document.querySelectorAll('[data-mute]').forEach(button => {
+      button.addEventListener('click', () => {
+        const muted = button.getAttribute('aria-pressed') === 'true';
+        button.setAttribute('aria-pressed', String(!muted));
+        button.setAttribute('aria-label', button.dataset.name + (muted ? ' sessize al' : ' sessizi aç'));
+      });
+    });
+  </script>
+</body>
+</html>

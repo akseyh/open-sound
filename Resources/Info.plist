@@ -10,6 +10,10 @@
 	<string>com.semsyilmaz.opensound</string>
 	<key>CFBundleExecutable</key>
 	<string>OpenSound</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon.icns</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
