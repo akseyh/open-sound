@@ -114,7 +114,6 @@
     .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--line); }
     .btn-ghost:hover { border-color: var(--accent); }
     .btn .icon { width: 18px; height: 18px; }
-    .btn-sub { opacity: .78; font-size: 12px; font-weight: 650; }
 
     /* Hero */
     .hero { padding: 74px 0 40px; }
@@ -266,6 +265,9 @@
     }
     .copy:hover { color: var(--accent); border-color: var(--accent); }
     .fine { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+    .notes-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+    .notes-list li + li { margin-top: 8px; }
+    .notes-list code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
     .note {
       display: flex; gap: 12px; margin-top: 20px; padding: 16px 18px; border-radius: 14px;
       background: var(--accent-soft); color: var(--text); font-size: 14px;
@@ -359,7 +361,6 @@
     <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
   </svg>
 
   <header class="site-header" id="siteHeader">
@@ -375,7 +376,7 @@
           <a href="#kurulum">Kurulum</a>
           <a href="#sss">SSS</a>
         </div>
-        <a class="nav-cta" href="https://github.com/akseyh/open-sound/releases/download/v0.1.0/OpenSound-0.1.0.dmg">DMG indir</a>
+        <a class="nav-cta" href="#kurulum">Kaynaktan derle</a>
         <a href="https://github.com/akseyh/open-sound" target="_blank" rel="noopener noreferrer" aria-label="GitHub deposu" style="color:var(--muted)">
           <svg class="icon"><use href="#i-github"/></svg>
         </a>
@@ -398,10 +399,10 @@
           <p class="lead">Monitörünün sesini tuşlarla açıp kıs, harici mikrofon ve hoparlörünü tek tıkla değiştir. OpenSound sadece işini gören, öğrenmesi kolay bir ses yöneticisi.</p>
           <p class="lead">EQ yok, efekt yok, hesap yok. Sadece ihtiyacın olan özellikler — üstelik tamamen ücretsiz.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://github.com/akseyh/open-sound/releases/download/v0.1.0/OpenSound-0.1.0.dmg"><svg class="icon"><use href="#i-download"/></svg> DMG indir <span class="btn-sub">v0.1.0</span></a>
-            <a class="btn btn-ghost" href="#kurulum"><svg class="icon"><use href="#i-terminal"/></svg> Homebrew ile kur</a>
+            <a class="btn btn-primary" href="#kurulum"><svg class="icon"><use href="#i-terminal"/></svg> Kaynaktan derle</a>
+            <a class="btn btn-ghost" href="#ozellikler">Özellikleri gör <svg class="icon"><use href="#i-chevron"/></svg></a>
           </div>
-          <p class="hero-note"><strong>macOS 14.2+</strong> · Menü çubuğunda yaşar, Dock'da yer kaplamaz. Terminal gerekmeden doğrudan indir.</p>
+          <p class="hero-note"><strong>macOS 14.2+</strong> · Menü çubuğunda yaşar, Dock'da yer kaplamaz. Şu an kaynaktan derleyerek kurulur.</p>
         </div>
 
         <div class="preview" aria-label="OpenSound uygulamasının örnek görünümü">
@@ -462,7 +463,7 @@
 
     <div class="strip">
       <div class="wrap strip-inner">
-        <span class="strip-item"><svg class="icon"><use href="#i-check"/></svg> Sadece 3 adımda kurulum</span>
+        <span class="strip-item"><svg class="icon"><use href="#i-check"/></svg> Kaynaktan derleme, birkaç komut</span>
         <span class="strip-sep" aria-hidden="true"></span>
         <span class="strip-item"><svg class="icon"><use href="#i-check"/></svg> Ücretsiz ve açık kaynak</span>
         <span class="strip-sep" aria-hidden="true"></span>
@@ -524,8 +525,8 @@
         </div>
         <div class="steps">
           <div class="step">
-            <h3>Kur</h3>
-            <p>DMG'yi indirip OpenSound'u Uygulamalar klasörüne sürükle ya da Homebrew ile tek satırda kur. İlk açılışta ses tuşları için Erişilebilirlik iznini ver.</p>
+            <h3>Derle ve kur</h3>
+            <p>Depoyu klonla, <code>build-app.sh</code> ile <code>dist/OpenSound.app</code> üret. İlk açılışta ses tuşları için Erişilebilirlik iznini ver.</p>
           </div>
           <div class="step">
             <h3>Seç ve ayarla</h3>
@@ -544,34 +545,32 @@
       <div class="wrap">
         <div class="section-head">
           <span class="section-tag">Kurulum</span>
-          <h2>Ücretsiz, birkaç saniyede hazır.</h2>
-          <p>DMG en kolay yöntem: indir, aç, Uygulamalar'a sürükle. Homebrew ile ya da kaynaktan derleyerek de kurabilirsin.</p>
+          <h2>Kaynaktan derle.</h2>
+          <p>Şu an imzalı bir paket yayınlanmıyor; en güncel ve güvenli yol kaynaktan derlemek. Apple Developer hesabı olmadığı için DMG ve Homebrew dağıtımı geçici olarak durdu.</p>
         </div>
         <div class="install-grid">
           <article class="card install-card install-card--wide">
-            <h3><svg class="icon"><use href="#i-download"/></svg> DMG indir <span class="badge">en kolay</span></h3>
-            <p>En son sürümü doğrudan indir. DMG'yi aç ve OpenSound'u Uygulamalar klasörüne sürükle — Terminal gerekmez.</p>
-            <a class="btn btn-primary" href="https://github.com/akseyh/open-sound/releases/download/v0.1.0/OpenSound-0.1.0.dmg"><svg class="icon"><use href="#i-download"/></svg> OpenSound-0.1.0.dmg indir</a>
-            <p class="fine">macOS 14.2+ · Sürüm 0.1.0 · Ad-hoc imzalı olduğu için ilk açılışta <strong>Control + tıkla → Aç</strong> gerekebilir. <a href="https://github.com/akseyh/open-sound/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Diğer sürümler ↗</a></p>
-          </article>
-          <article class="card install-card">
-            <h3><svg class="icon"><use href="#i-terminal"/></svg> Homebrew</h3>
-            <p>Terminali aç ve şu komutları çalıştır.</p>
+            <h3><svg class="icon"><use href="#i-terminal"/></svg> Kaynaktan derle <span class="badge">şu an tek yol</span></h3>
+            <p>Git ve Xcode komut satırı araçları yeterli. macOS 14.2+ gerekiyor.</p>
             <div class="code">
-              <code id="brew-command">brew tap akseyh/tap &amp;&amp; brew install --cask opensound</code>
-              <button class="copy" data-copy="#brew-command" type="button">Kopyala</button>
-            </div>
-            <p class="fine">Güncelleme: <code>brew upgrade --cask opensound</code></p>
-          </article>
-          <article class="card install-card">
-            <h3><svg class="icon"><use href="#i-github"/></svg> Kaynaktan derle</h3>
-            <p>Git ve Swift komut satırı araçları yeterli.</p>
-            <div class="code">
-              <code id="source-command">git clone https://github.com/akseyh/open-sound.git &amp;&amp; cd open-sound &amp;&amp; ./scripts/build-app.sh</code>
+              <code id="source-command">git clone https://github.com/akseyh/open-sound.git &amp;&amp; cd open-sound &amp;&amp; ./scripts/build-app.sh &amp;&amp; open dist/OpenSound.app</code>
               <button class="copy" data-copy="#source-command" type="button">Kopyala</button>
             </div>
-            <p class="fine"><a href="https://github.com/akseyh/open-sound" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">GitHub deposu ve README ↗</a></p>
+            <p class="fine">Çıktı <code>dist/OpenSound.app</code> olur. Adım adım açıklamalar aşağıda. <a href="https://github.com/akseyh/open-sound" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">GitHub deposu ve README ↗</a></p>
           </article>
+          <article class="card install-card">
+            <h3><svg class="icon"><use href="#i-info"/></svg> Derleme notları</h3>
+            <ul class="notes-list">
+              <li>Ön koşul: macOS 14.2+ ve <code>xcode-select --install</code> ile komut satırı araçları.</li>
+              <li>Betik uygulamayı <code>dist/OpenSound.app</code> olarak üretir ve <strong>ad-hoc</strong> imzalar.</li>
+              <li>İlk açılışta macOS uyarabilir: <strong>Control + tıkla → Aç</strong>. Gerekirse <code>xattr -cr dist/OpenSound.app</code> ile karantinayı temizle.</li>
+              <li>Her yeniden derlemede izinler düşer; Erişilebilirlik ve sistem sesi izinlerini ayarlardan tekrar ver.</li>
+            </ul>
+          </article>
+        </div>
+        <div class="note">
+          <svg class="icon"><use href="#i-info"/></svg>
+          <div><strong>İmzalı dağıtım için</strong>Developer ID sertifikası ve notarization tamamlandığında indirilebilir DMG ve Homebrew cask yeniden yayınlanacak. O zamana kadar tek desteklenen yöntem kaynaktan derlemek.</div>
         </div>
         <div class="note">
           <svg class="icon"><use href="#i-info"/></svg>
@@ -601,6 +600,10 @@
             <p>Hayır. OpenSound tamamen ücretsiz ve açık kaynaktır. Hesap, abonelik veya ödeme bilgisi istenmez.</p>
           </details>
           <details>
+            <summary>İndirilebilir hazır paket yok mu?</summary>
+            <p>Şu an yok. Apple Developer hesabı olmadığı için imzalı ve notarize edilmiş DMG yayınlayamıyoruz. Bu yüzden tek desteklenen yöntem kaynaktan derlemek; adımlar Kurulum bölümünde.</p>
+          </details>
+          <details>
             <summary>Neden Erişilebilirlik izni istiyor?</summary>
             <p>macOS, ses tuşlarını yakalamak için bu izni zorunlu kılar. İzin olmadan tuşlarla ses açma/kısma çalışmaz; diğer özellikler etkilenmez.</p>
           </details>
@@ -621,8 +624,8 @@
       <div class="wrap">
         <div class="cta-box">
           <h2>Sadece sesini yönetmek istiyorsun. Doğru yerdesin.</h2>
-          <p>OpenSound ücretsiz, açık kaynak ve kurulumu dakikalar sürer. Fazlasını aramaya gerek yok.</p>
-          <a class="btn btn-primary" href="https://github.com/akseyh/open-sound/releases/download/v0.1.0/OpenSound-0.1.0.dmg"><svg class="icon"><use href="#i-download"/></svg> DMG'yi indir</a>
+          <p>OpenSound ücretsiz ve açık kaynak. Kaynaktan derlemek birkaç dakika sürer; gerisini uygulama halleder.</p>
+          <a class="btn btn-primary" href="#kurulum"><svg class="icon"><use href="#i-terminal"/></svg> Kaynaktan derle</a>
         </div>
       </div>
     </section>

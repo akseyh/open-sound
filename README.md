@@ -22,32 +22,11 @@ macOS 14.2+, Xcode komut satırı araçları. Yazılım ses kontrolü (process t
 
 Ses tuşlarını yönetmek için **Accessibility (Erişilebilirlik)** izni gerekir. İlk açılışta dişli ikonundan verilebilir. Sistem sesini yazılım kazancı için yakalamak macOS'in sistem sesi erişim iznini kullanır. Ad-hoc imzalı geliştirme sürümlerinde her yeniden derlemede izin yeniden verilmelidir.
 
-## Direkt indirme
+## Dağıtım durumu
 
-En son sürümü DMG olarak indirip `OpenSound.app` uygulamasını Uygulamalar klasörüne sürükle:
-
-**[OpenSound-0.1.0.dmg indir](https://github.com/akseyh/open-sound/releases/download/v0.1.0/OpenSound-0.1.0.dmg)**
-
-- macOS 14.2+ · Sürüm 0.1.0
-- SHA-256: `afb86942205b7ff27dc94684e5b156710f705a718f12ba8e32f48849de56d1cd`
-- Ad-hoc imzalıdır; ilk açılışta `Control` + tıklayıp **Aç** gerekebilir.
+Şu an indirilebilir bir DMG veya Homebrew paketi yayınlanmıyor. Apple Developer Program üyeliği olmadığı için **Developer ID + notarization** yapılamıyor; ad-hoc imzalı paketler macOS Gatekeeper uyarısı üretiyor. Bu yüzden tek desteklenen kurulum yöntemi kaynaktan derlemektir.
 
 Açılış sayfası: [akseyh.github.io/open-sound](https://akseyh.github.io/open-sound/)
-
-## Homebrew ile kurulum
-
-```bash
-brew tap akseyh/tap
-brew install --cask opensound
-```
-
-Güncelleme:
-
-```bash
-brew upgrade --cask opensound
-```
-
-Uygulama ad-hoc imzalıdır. İlk açılışta macOS "bilinmeyen geliştirici" uyarısı verebilir; `Control` + tıklayıp **Aç** seçeneğiyle geçebilirsin. Developer ID + notarization eklendiğinde bu adım kalkar.
 
 ## Yayıncılar için: imzalama ve notarization
 
@@ -70,7 +49,9 @@ Uygulama ad-hoc imzalıdır. İlk açılışta macOS "bilinmeyen geliştirici" u
 
 Betik hardened runtime ile imzalar, uygulamayı ayrı ayrı notarize edip ticket'ı içine gömer, ardından DMG'yi imzalayıp notarize eder ve `spctl` ile doğrular. Notarized DMG yayınlandığında kurulum notlarındaki "Control + tıkla" adımı kaldırılır.
 
-## Derleme
+## Kaynaktan derleme
+
+Ön koşullar: macOS 14.2+, Git ve Xcode komut satırı araçları (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/akseyh/open-sound.git
@@ -80,13 +61,16 @@ swift build
 open dist/OpenSound.app
 ```
 
-`.app` varsayılan olarak ad-hoc imzalanır. Kendi sertifikanla imzalamak için:
+- Çıktı `dist/OpenSound.app` olur ve varsayılan olarak **ad-hoc** imzalanır.
+- İlk açılışta "bilinmeyen geliştirici" uyarısı için `Control` + tıklayıp **Aç** seç; gerekirse `xattr -cr dist/OpenSound.app` ile karantinayı temizle.
+- Ses tuşlarını yakalamak için **Erişilebilirlik**, yazılım ses seviyesi için **sistem sesi** izni gerekir. Ad-hoc yapıda her yeniden derlemede izinler düşer, ayarlardan tekrar verilmelidir.
+- Kendi Developer ID sertifikanla imzalamak için:
 
-```bash
-SIGN_IDENTITY="Developer ID Application: Ad Soyad (TEAMID)" ./scripts/build-app.sh
-```
+  ```bash
+  SIGN_IDENTITY="Developer ID Application: Ad Soyad (TEAMID)" ./scripts/build-app.sh
+  ```
 
-Ücretsiz Apple ID ile imzalarsan sertifika 7 günde bir yenilenir, paid Developer Program ile 1 yıl geçerli.
+  Ücretsiz Apple ID ile imzalarsan sertifika 7 günde bir yenilenir; paid Developer Program ile 1 yıl geçerli.
 
 ## Bilinen sınırlar
 
